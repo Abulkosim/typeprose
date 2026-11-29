@@ -1,44 +1,40 @@
 # typeprose
 
-A typing practice app built on real prose - Dostoevsky, Woolf, Hammett, Aurelius, and friends - pulled from Project Gutenberg. Not random word lists. Actual sentences, with the punctuation still in them.
+A typing practice app that uses real sentences from public domain books, with the punctuation left in, instead of random word lists.
 
-## What you get
+## Features
 
-- **Prose mode** - type passages from public-domain books, filtered by author, theme, or difficulty (warmup → brutal)
-- **Word mode** - classic word sets (25–200 words), with punctuation and numbers toggles, when you just want to grind
-- **Timed mode** - 15/30/60/120-second runs against the clock
-- **Custom text** - paste your own text and type that, normalized the same way as the corpus
-- **Daily passage** - one shared text for the day, with a streak that survives claiming your profile
-- **Weak-key drill** - generates a word run biased toward the keys and bigrams you actually miss
-- **Monkeytype-compatible stats** - wpm, raw, accuracy, consistency
-- **Hesitation heatmap** - see where you paused or stumbled after each run
-- **Watch replay** - re-type your own run back at yourself, at 1× or 2× speed, driven by the exact keystroke log
-- **Reader stats** - slowest words, punctuation tax
-- **Library, stats, leaderboard** - browse the corpus, track progress, compete on a passage
-- **Command palette** - Esc to switch themes, modes, music, difficulty
-- **Background music** - lo-fi, classical, or ambient channels while you type
-- **Share cards** - export a result image from a finished prose run
-- **Account management** - claim a profile with an email magic link, rename it, sign out, or delete your data
-- **Roll credits** - an about screen staged as an opening title sequence instead of a modal
-
-## What makes it different
-
-Most typing apps train you on shuffled dictionaries. typeprose trains you on literature. The engine keeps a full keystroke log, so the result screen doesn't just show a heatmap - it can replay the run frame by frame, exactly as it happened. Difficulty bands come from the prose itself - sentence length, punctuation load - not from how long the string is.
+- **Prose mode:** type passages from Project Gutenberg books, filtered by author, theme or difficulty
+- **Word mode:** classic word sets, with optional punctuation and numbers
+- **Timed mode:** 15, 30, 60 or 120 second runs
+- **Custom text:** paste your own text and type it
+- **Daily passage:** one shared passage a day, with a streak
+- **Weak key drill:** practice the keys and letter pairs you miss most
+- **Stats:** speed, raw speed, accuracy and consistency
+- **Heatmap and replay:** see where you slowed down and watch your run again keystroke by keystroke
+- **Library, stats page and leaderboard**
+- **Command palette** for themes, modes, music and difficulty
+- **Background music** while you type
+- **Share cards** for finished runs
+- **Accounts:** claim a profile with an email link, rename it or delete your data
 
 ## Stack
 
-pnpm monorepo. TypeScript throughout. Fastify API, React/Vite web app, Postgres via Drizzle.
+pnpm monorepo in TypeScript. Fastify API, React and Vite web app, Postgres with Drizzle.
 
-## Getting started
+## Run locally
 
-```sh
+You need Node.js 24, pnpm and Docker.
+
+```bash
 pnpm install
+cp .env.example .env
 docker compose up -d
 pnpm --filter api db:migrate
 pnpm ingest
 pnpm dev
 ```
 
-Web on `http://localhost:5173`, API on `http://localhost:3001`.
+The web app runs on `http://localhost:5173` and the API on `http://localhost:3001`.
 
-Production deploy notes live in `deploy/`. Music credits are in `apps/web/public/music/ATTRIBUTION.txt`.
+Deploy notes are in `deploy/`. Music credits are in `apps/web/public/music/ATTRIBUTION.txt`.
