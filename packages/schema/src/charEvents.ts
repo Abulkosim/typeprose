@@ -27,7 +27,7 @@ export type CharEventCodeValue = (typeof CharEventCode)[keyof typeof CharEventCo
  * - `c` = event code 0..4 (see {@link CharEventCode})
  */
 export const charEventSchema = z.tuple([
-  z.int().nonnegative(),
+  z.int32().nonnegative(),
   z.int().nonnegative(),
   z.int().min(0).max(4),
 ]);

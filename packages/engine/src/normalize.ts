@@ -103,7 +103,8 @@ export function normalizeText(raw: string): NormalizedText {
     .replace(ELLIPSIS_RE, '...')
     .replace(DASH_RE, ' - ')
     .replace(EXOTIC_SPACE_RE, ' ')
-    .replace(ZERO_WIDTH_RE, '');
+    .replace(ZERO_WIDTH_RE, '')
+    .normalize('NFC');
 
   // Collapse whitespace runs (incl. newlines/tabs) and trim.
   s = s.replace(/\s+/g, ' ').trim();

@@ -41,6 +41,11 @@ describe('normalizeText', () => {
     expect(normalizeText('é à ï æ œ').text).toBe('e a i ae oe');
   });
 
+  it('folds decomposed accents like their precomposed equivalents', () => {
+    const text = '“Café naïve,” said Zoë.';
+    expect(normalizeText(text.normalize('NFD'))).toEqual(normalizeText(text));
+  });
+
   it('fails loudly, naming the character, when a non-canonical character survives', () => {
     expect(() => normalizeText('price — 40€')).toThrowError(IllegalCharacterError);
     expect(() => normalizeText('40€')).toThrowError(/"€" \(U\+20AC\)/);
