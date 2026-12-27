@@ -109,6 +109,31 @@ describe('enqueueResult', () => {
 });
 
 describe('flushOutbox', () => {
+  it('does not remove the next run if the queue evicts the in-flight one', async () => {
+    enqueueResult(prosePending(1));
+    vi.stubGlobal('fetch', async () => {
+      for (let i = 2; i <= OUTBOX_CAP + 1; i += 1) enqueueResult(prosePending(i));
+      return new Response(JSON.stringify(RESPONSE), { status: 201 });
+    });
+
+    await flushOutbox(0);
+    expect(outboxCount()).toBe(OUTBOX_CAP);
+    expect(storedEntries()[0]?.payload).toMatchObject({ passageId: 2 });
+  });
+
+  it.each([201, 400, 503])('preserves runs queued during a pending %i response', async (status) => {
+    enqueueResult(prosePending(1));
+    vi.stubGlobal('fetch', async () => {
+      enqueueResult(prosePending(2));
+      return new Response(JSON.stringify(RESPONSE), { status });
+    });
+
+    await flushOutbox(0);
+    const pending = storedEntries();
+    expect(pending.at(-1)).toMatchObject({ payload: { passageId: 2 }, attempts: 0 });
+    expect(pending).toHaveLength(status === 503 ? 2 : 1);
+  });
+
   it('replays oldest-first and clears the queue on success', async () => {
     enqueueResult(prosePending(1));
     enqueueResult(prosePending(2));

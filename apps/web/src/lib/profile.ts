@@ -4,8 +4,10 @@ import { postProfile } from './api';
 export const PROFILE_STORAGE_KEY = 'typeprose.profileId';
 
 let pending: Promise<string> | null = null;
+let sessionId: string | null | undefined;
 
 function readStored(): string | null {
+  if (sessionId !== undefined) return sessionId;
   try {
     const value = localStorage.getItem(PROFILE_STORAGE_KEY);
     return value !== null && value.length > 0 ? value : null;
@@ -23,8 +25,10 @@ export function setProfileId(id: string): void {
   pending = null;
   try {
     localStorage.setItem(PROFILE_STORAGE_KEY, id);
+    sessionId = undefined;
   } catch {
     // Private mode: the id still applies for the session.
+    sessionId = id;
   }
 }
 
@@ -45,8 +49,9 @@ export function clearProfileId(): void {
   pending = null;
   try {
     localStorage.removeItem(PROFILE_STORAGE_KEY);
+    sessionId = undefined;
   } catch {
-    // Private mode: nothing was persisted to clear.
+    sessionId = null;
   }
 }
 
@@ -60,19 +65,15 @@ export function ensureProfileId(): Promise<string> {
   const stored = readStored();
   if (stored !== null) return Promise.resolve(stored);
   if (pending !== null) return pending;
-  pending = postProfile()
+  const request = postProfile()
     .then((id) => {
-      try {
-        localStorage.setItem(PROFILE_STORAGE_KEY, id);
-      } catch {
-        // Non-persistent storage (private mode): keep using the id this session.
-      }
-      pending = null;
+      if (pending === request) setProfileId(id);
       return id;
     })
     .catch((err: unknown) => {
-      pending = null;
+      if (pending === request) pending = null;
       throw err;
     });
+  pending = request;
   return pending;
 }

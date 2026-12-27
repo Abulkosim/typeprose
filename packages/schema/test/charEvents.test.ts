@@ -96,4 +96,11 @@ describe('charEventsSchema', () => {
     expect(charEventsSchema.safeParse({ v: 1, events: [[0, -1, 0]] }).success).toBe(false);
     expect(charEventsSchema.safeParse({ v: 1, events: [[1.5, 0, 0]] }).success).toBe(false);
   });
+
+  it('rejects timestamps outside the database duration range', () => {
+    const log = (t: number) => ({ v: 1, events: [[0, 0, 0], [t, 1, 0]] });
+    expect(charEventsSchema.safeParse(log(2_147_483_647)).success).toBe(true);
+    expect(charEventsSchema.safeParse(log(2_147_483_648)).success).toBe(false);
+    expect(charEventsSchema.safeParse(log(Number.MAX_SAFE_INTEGER)).success).toBe(false);
+  });
 });

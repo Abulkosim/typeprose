@@ -2,7 +2,7 @@
 
 Single-host Docker Compose stack: Postgres (named volume), one-shot
 migrations, the Fastify API, the static web app behind Caddy (automatic
-HTTPS), and a nightly `pg_dump` backup.
+HTTPS), and a daily `pg_dump` backup.
 
 The live host already runs this shape (Hetzner; compose project id and
 remote path deliberately still use the legacy `prosetype` names — see
@@ -23,8 +23,7 @@ healthy → `migrate` applies Drizzle migrations and exits → `api` starts → 
 Seed the corpus once (runs the ingest against the live DB):
 
 ```sh
-docker compose -f deploy/docker-compose.yml run --rm \
-  -e DATABASE_URL="$DATABASE_URL" api pnpm ingest
+docker compose -f deploy/docker-compose.yml run --rm api pnpm ingest
 ```
 
 ## TLS
@@ -39,20 +38,22 @@ Canonical host: `typeprose.com` (`CORS_ORIGIN` / `SITE_ADDRESS` in
 
 ## Email (Resend)
 
-Account-claim magic links use Resend when both `RESEND_API_KEY` and
-`EMAIL_FROM` are set; otherwise the API logs the link (console mailer).
+Without `RESEND_API_KEY`, the API logs account-claim links. With a key,
+the API requires `EMAIL_FROM` and sends the links through Resend.
 For production: create a Resend account, verify the `typeprose.com`
 sending domain (SPF/DKIM), mint an API key, and set both vars in
 `deploy/.env`.
 
 ## Backups
 
-`db-backup` writes `pg_dump` gzips to the `backups` volume nightly and prunes
-those older than 14 days. Restore with:
+`db-backup` writes a compressed `pg_dump` to the `backups` volume at startup
+and every 24 hours. It prunes dumps older than 14 days. To restore a dump
+into an empty database, run
 
 ```sh
 gunzip -c /path/to/typeprose-YYYYMMDD-HHMMSS.sql.gz \
-  | docker compose -f deploy/docker-compose.yml exec -T postgres psql "$DATABASE_URL"
+  | docker compose -f deploy/docker-compose.yml exec -T postgres \
+      sh -c 'psql -v ON_ERROR_STOP=1 "$DATABASE_URL"'
 ```
 
 Copy backups off-host (e.g. a periodic `rsync` of the volume) for real

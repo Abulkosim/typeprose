@@ -75,7 +75,7 @@ export function CustomTextDialog(): ReactElement | null {
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: globalThis.KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
+      if (e.isComposing || e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
       useCustomTextStore.getState().close();
@@ -104,7 +104,7 @@ export function CustomTextDialog(): ReactElement | null {
   // only focusables are the textarea and the start button (absent while
   // disabled); wrap between first and last.
   const trapTab = (e: KeyboardEvent<HTMLDivElement>): void => {
-    if (e.key !== 'Tab') return;
+    if (e.nativeEvent.isComposing || e.key !== 'Tab') return;
     const focusable = containerRef.current?.querySelectorAll<HTMLElement>(
       'textarea, button:not([disabled])',
     );
@@ -140,7 +140,7 @@ export function CustomTextDialog(): ReactElement | null {
           onKeyDown={(e) => {
             // Enter starts the run; Shift+Enter keeps its newline (which
             // normalizes to a space anyway - it just aids editing).
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (!e.nativeEvent.isComposing && e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               start();
             }
