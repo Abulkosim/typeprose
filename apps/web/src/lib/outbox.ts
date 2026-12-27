@@ -155,28 +155,28 @@ function sleep(ms: number): Promise<void> {
  */
 async function sweep(spacingMs: number): Promise<void> {
   const now = Date.now();
-  let entries = readEntries().filter((e) => !isExpired(e, now));
+  const entries = readEntries().filter((e) => !isExpired(e, now));
   writeEntries(entries); // persist the expiry prune even if nothing submits
   let first = true;
-  while (entries.length > 0) {
-    const entry = entries[0];
-    if (entry === undefined) break;
+  for (const entry of entries) {
     if (!first) await sleep(spacingMs);
     first = false;
+    const expected = JSON.stringify(entry);
+    if (JSON.stringify(readEntries()[0]) !== expected) continue;
+    let retry = false;
     try {
       const profileId = await ensureProfileId();
       await submitPending(profileId, entry.payload);
-      entries = entries.slice(1);
-      writeEntries(entries); // remove the moment it succeeds - never resubmit a 2xx
     } catch (err) {
-      if (shouldQueue(err)) {
-        // Likely still offline (or throttled); mark the attempt, stop the sweep.
-        writeEntries([{ ...entry, attempts: entry.attempts + 1 }, ...entries.slice(1)]);
-        break;
-      }
-      entries = entries.slice(1); // terminal 4xx - the server will never accept it
-      writeEntries(entries);
+      retry = shouldQueue(err);
     }
+    const current = readEntries();
+    if (JSON.stringify(current[0]) === expected) {
+      if (retry) current[0] = { ...entry, attempts: entry.attempts + 1 };
+      else current.shift();
+      if (!writeEntries(current)) break;
+    }
+    if (retry) break;
   }
 }
 
