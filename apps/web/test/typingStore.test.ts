@@ -272,6 +272,21 @@ describe('typingStore.loadTimed (§2.3)', () => {
     expect(s.phase).toBe('complete');
     expect(s.completedRun?.durationOverrideMs).toBe(15_000);
   });
+
+  it.each(['space', 'backspace'])('drops a late %s before the countdown fires', async (key) => {
+    vi.useFakeTimers();
+    installProfileStorage(TIMED_PROFILE);
+    installFetch([new Error('submit ignored')]);
+    await useTypingStore.getState().loadTimed(15);
+    const store = useTypingStore.getState();
+    store.typeChar('t', 100);
+    if (key === 'space') store.commitSpace(15_101);
+    else store.backspace(15_101, true);
+
+    expect(store.engine?.getLog().events).toHaveLength(1);
+    vi.advanceTimersByTime(COMPLETION_HOLD_MS);
+    expect(useTypingStore.getState().completedRun?.stats.durationMs).toBe(15_000);
+  });
 });
 
 describe('typingStore.loadCustom', () => {

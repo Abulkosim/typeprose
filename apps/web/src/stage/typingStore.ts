@@ -390,6 +390,21 @@ function finishTimed(
   }, COMPLETION_HOLD_MS);
 }
 
+function inputEngine(
+  set: (partial: Partial<TypingState>) => void,
+  get: () => TypingState,
+  timestampMs: number,
+): TypingEngine | null {
+  const { engine, phase, snapshot, test } = get();
+  if (engine === null || phase !== 'typing') return null;
+  const startedAt = snapshot?.startedAtMs ?? null;
+  if (test?.kind === 'timed' && startedAt !== null && timestampMs - startedAt >= test.durationMs) {
+    finishTimed(set, get, startedAt + test.durationMs);
+    return null;
+  }
+  return engine;
+}
+
 export const useTypingStore = create<TypingState>()((set, get) => ({
   phase: 'loading',
   test: null,
@@ -545,21 +560,12 @@ export const useTypingStore = create<TypingState>()((set, get) => ({
   },
 
   typeChar: (char, timestampMs) => {
-    const { engine, phase, test } = get();
-    if (engine === null || phase !== 'typing') return;
     // Engine chars are single UTF-16 code units; non-BMP input (emoji etc.)
     // can never be correct against an ASCII passage and is skipped.
     if (char.length !== 1 || char === ' ') return;
-    // Timed mode (§2.3): hard-stop at the window boundary so no keystroke ever
-    // lands past it (the server rejects a log extending beyond the window). The
-    // setTimeout below is the backstop for when the typist stops early.
-    if (test?.kind === 'timed') {
-      const startedAt = engine.getSnapshot().startedAtMs;
-      if (startedAt !== null && timestampMs - startedAt >= test.durationMs) {
-        finishTimed(set, get, startedAt + test.durationMs);
-        return;
-      }
-    }
+    const engine = inputEngine(set, get, timestampMs);
+    if (engine === null) return;
+    const { test } = get();
     engine.addChar(char, timestampMs);
     const snapshot = engine.getSnapshot();
     set({ snapshot });
@@ -595,15 +601,15 @@ export const useTypingStore = create<TypingState>()((set, get) => ({
   },
 
   commitSpace: (timestampMs) => {
-    const { engine, phase } = get();
-    if (engine === null || phase !== 'typing') return;
+    const engine = inputEngine(set, get, timestampMs);
+    if (engine === null) return;
     engine.commitSpace(timestampMs);
     set({ snapshot: engine.getSnapshot() });
   },
 
   backspace: (timestampMs, wholeWord) => {
-    const { engine, phase } = get();
-    if (engine === null || phase !== 'typing') return;
+    const engine = inputEngine(set, get, timestampMs);
+    if (engine === null) return;
     engine.backspace(timestampMs, { wholeWord });
     set({ snapshot: engine.getSnapshot() });
   },
