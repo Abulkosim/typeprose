@@ -116,6 +116,7 @@ export function TypingStage(): ReactElement {
 
     const onKeyDown = (e: KeyboardEvent): void => {
       const ts = performance.now();
+      if (composingRef.current || e.isComposing) return;
       useTypingStore.getState().setCapsLock(e.getModifierState('CapsLock'));
       if (e.key === 'Backspace') {
         e.preventDefault();
@@ -156,6 +157,7 @@ export function TypingStage(): ReactElement {
   // open we bail entirely so keystrokes reach its search box, not here.
   useEffect(() => {
     const onDocKeyDown = (e: KeyboardEvent): void => {
+      if (composingRef.current || e.isComposing) return;
       if (useCommandStore.getState().isOpen) return;
       if (useCreditsStore.getState().isOpen) return; // the title sequence owns the keys
       if (useCustomTextStore.getState().isOpen) return; // keys belong to the paste box

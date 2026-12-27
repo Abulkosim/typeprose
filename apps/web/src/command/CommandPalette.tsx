@@ -32,6 +32,7 @@ export function CommandPalette(): ReactElement | null {
   const musicChannel = useMusicStore((s) => s.channel);
   const musicVolume = useMusicStore((s) => s.volume);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const activeRef = useRef<HTMLButtonElement | null>(null);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
 
@@ -39,7 +40,7 @@ export function CommandPalette(): ReactElement | null {
   // stage's own document handler (which bails while the palette is open).
   useEffect(() => {
     const onKeyDown = (e: globalThis.KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
+      if (e.isComposing || e.key !== 'Escape') return;
       // While the credits title sequence is up, Esc belongs to it (it leaves
       // the theater) - same coordination the stage applies for this palette.
       if (useCreditsStore.getState().isOpen) return;
@@ -141,9 +142,14 @@ export function CommandPalette(): ReactElement | null {
   );
   const results = useMemo(() => filterCommands(commands, query), [commands, query]);
 
-  if (!isOpen) return null;
-
   const active = results.length === 0 ? 0 : Math.min(selected, results.length - 1);
+  const activeCommand = results[active];
+
+  useEffect(() => {
+    if (isOpen) activeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, activeCommand]);
+
+  if (!isOpen) return null;
 
   const run = (index: number): void => {
     const command = results[index];
@@ -158,6 +164,7 @@ export function CommandPalette(): ReactElement | null {
   };
 
   const onInputKeyDown = (e: KeyboardEvent<HTMLInputElement>): void => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) {
       e.preventDefault();
       move(1);
@@ -192,16 +199,30 @@ export function CommandPalette(): ReactElement | null {
           className="w-full bg-transparent px-4 py-3 text-bone placeholder:text-smoke"
           placeholder="type a command…"
           aria-label="Search commands"
+          aria-controls="command-list"
+          aria-activedescendant={activeCommand ? `command-${activeCommand.id}` : undefined}
           autoComplete="off"
           spellCheck={false}
         />
-        <ul className="max-h-[40vh] overflow-y-auto pb-2">
+        <ul
+          id="command-list"
+          role="listbox"
+          aria-label="Commands"
+          className="max-h-[40vh] overflow-y-auto pb-2"
+        >
           {results.length === 0 ? (
-            <li className="subtitle px-4 py-3 text-smoke">no commands</li>
+            <li role="option" aria-disabled="true" className="subtitle px-4 py-3 text-smoke">
+              no commands
+            </li>
           ) : (
             results.map((command, index) => (
-              <li key={command.id}>
+              <li key={command.id} role="none">
                 <button
+                  id={`command-${command.id}`}
+                  ref={index === active ? activeRef : null}
+                  role="option"
+                  aria-selected={index === active}
+                  tabIndex={-1}
                   type="button"
                   onMouseMove={() => setSelected(index)}
                   onClick={() => run(index)}
