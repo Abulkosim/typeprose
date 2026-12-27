@@ -16,7 +16,7 @@ Batches A–E plus the later polish are done. Highlights:
   on the result view, keyboardless/mobile honesty notice, leaderboard
   discoverability from result + nav.
 - **Corpus & linking:** passage list + deep links, retype-this-passage,
-  corpus grown to 101 passages (24 authors / 20 themes).
+  corpus grown to 140 passages (35 authors / 20 themes).
 - **Comeback loop:** daily streak, weak-key drill, punctuation/numbers
   toggles, timed mode (15/30/60/120s).
 - **Identity & polish:** account rename/sign-out/delete, result replay,
