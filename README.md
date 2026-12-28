@@ -38,3 +38,7 @@ pnpm dev
 The web app runs on `http://localhost:5173` and the API on `http://localhost:3001`.
 
 Deploy notes are in `deploy/`. Music credits are in `apps/web/public/music/ATTRIBUTION.txt`.
+
+## License
+
+[MIT](LICENSE) for the code. The passages in `corpus/` come from public domain Project Gutenberg editions. The music keeps its Creative Commons licences, listed in `apps/web/public/music/ATTRIBUTION.txt`.
